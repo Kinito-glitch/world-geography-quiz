@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Obiekty geograficzne – Nauka i Test na Mapie</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-icon" aria-hidden="true">🌍</span>
+        <div>
+          <h1 class="brand-title" data-i18n="appTitle">Obiekty geograficzne świata</h1>
+          <p class="brand-subtitle" data-i18n="appSubtitle">63 obiekty z zestawienia • Nauka i Test na mapie</p>
+        </div>
+      </div>
+
+      <div class="mode-switch" role="tablist" aria-label="Tryb aplikacji">
+        <button id="btnModeTeach" class="mode-btn active" role="tab" aria-selected="true" data-mode="teach">
+          <span>📖</span> <span data-i18n="modeTeach">Tryb nauki</span>
+        </button>
+        <button id="btnModeTest" class="mode-btn" role="tab" aria-selected="false" data-mode="test">
+          <span>🎯</span> <span data-i18n="modeTest">Tryb testu</span>
+        </button>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="layer-control">
+          <label for="mapLayerSelect" class="sr-only">Warstwa mapy</label>
+          <select id="mapLayerSelect" title="Wybierz podkład mapy">
+            <option value="google_map" data-i18n="layerGoogleMap">Google Maps</option>
+            <option value="google_sat" data-i18n="layerGoogleSat">Google Satelita (bez nazw)</option>
+            <option value="google_hybrid" data-i18n="layerGoogleHybrid">Google Hybryda</option>
+            <option value="google_terrain" data-i18n="layerGoogleTerrain">Google Teren</option>
+            <option value="nolabels" data-i18n="layerNoLabels">Mapa bez nazw (Quiz)</option>
+          </select>
+        </div>
+        <button id="btnLangToggle" class="lang-btn" title="Switch language / Zmień język">PL / EN</button>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-layout">
+      <!-- Sidebar -->
+      <aside class="sidebar" id="sidebar">
+        <!-- TEACHING MODE SIDEBAR -->
+        <section id="teachPanel" class="panel">
+          <div class="panel-header">
+            <input type="search" id="searchInput" class="search-input" placeholder="Szukaj obiektu..." />
+            <div class="category-pills" id="teachCategoryPills">
+              <button class="pill active" data-cat="all" data-i18n="catAll">Wszystkie (63)</button>
+              <button class="pill" data-cat="morza" data-i18n="catSeas">Morza i zatoki</button>
+              <button class="pill" data-cat="rzeki" data-i18n="catRivers">Rzeki</button>
+              <button class="pill" data-cat="jeziora" data-i18n="catLakes">Jeziora</button>
+              <button class="pill" data-cat="ciesniny" data-i18n="catStraits">Cieśniny</button>
+              <button class="pill" data-cat="rowy" data-i18n="catTrenches">Rowy oceaniczne</button>
+            </div>
+          </div>
+
+          <div id="teachSelectedCard" class="selected-card hidden">
+            <div class="selected-card-top">
+              <span id="selectedBadge" class="badge"></span>
+              <button id="btnCloseCard" class="icon-btn" title="Zamknij">✕</button>
+            </div>
+            <h2 id="selectedName" class="selected-title"></h2>
+            <p id="selectedHint" class="selected-hint"></p>
+            <div class="selected-actions">
+              <a id="selectedGmapsLink" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">
+                ↗ <span data-i18n="openGmaps">Otwórz w Google Maps</span>
+              </a>
+              <button id="btnZoomReset" class="btn btn-ghost btn-sm" data-i18n="resetView">Cały świat</button>
+            </div>
+          </div>
+
+          <div id="teachList" class="place-list"></div>
+        </section>
+
+        <!-- TEST MODE SIDEBAR -->
+        <section id="testPanel" class="panel hidden">
+          <!-- Setup Screen -->
+          <div id="testSetup" class="test-setup">
+            <h2 class="section-title" data-i18n="testSetupTitle">Konfiguracja testu</h2>
+            <p class="muted-text" data-i18n="testSetupDesc">
+              Wybierz kategorię i liczbę pytań. Podczas testu kliknij na mapie miejsce, w którym znajduje się wskazany obiekt.
+            </p>
+
+            <div class="form-group">
+              <label for="testCategorySelect" data-i18n="categoryLabel">Kategoria:</label>
+              <select id="testCategorySelect" class="form-select">
+                <option value="all">Wszystkie obiekty (63)</option>
+                <option value="morza">Morza i zatoki (6)</option>
+                <option value="rzeki">Rzeki świata (29)</option>
+                <option value="jeziora">Jeziora świata (15)</option>
+                <option value="ciesniny">Cieśniny (9)</option>
+                <option value="rowy">Rowy oceaniczne (4)</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="testCountSelect" data-i18n="countLabel">Liczba pytań:</label>
+              <select id="testCountSelect" class="form-select">
+                <option value="10">10 pytań</option>
+                <option value="20">20 pytań</option>
+                <option value="all">Wszystkie z kategorii</option>
+              </select>
+            </div>
+
+            <button id="btnStartTest" class="btn btn-primary btn-block" data-i18n="startTest">
+              Rozpocznij test
+            </button>
+          </div>
+
+          <!-- Active Question Screen -->
+          <div id="testActive" class="test-active hidden">
+            <div class="progress-row">
+              <span id="testProgressText" class="progress-text">Pytanie 1 / 10</span>
+              <span id="testScoreText" class="score-pill">0 pkt</span>
+            </div>
+            <div class="progress-bar">
+              <div id="testProgressFill" class="progress-fill" style="width: 10%"></div>
+            </div>
+
+            <div class="question-box">
+              <span id="questionCategory" class="badge"></span>
+              <p class="question-prompt" data-i18n="whereIs">Gdzie znajduje się:</p>
+              <h2 id="questionTarget" class="question-target"></h2>
+              <p id="questionInstruction" class="muted-text" data-i18n="clickMapPrompt">
+                Kliknij na mapie, aby postawić pinezkę, a następnie zatwierdź wybór.
+              </p>
+            </div>
+
+            <div id="testFeedback" class="feedback-box hidden">
+              <div class="feedback-header">
+                <span id="feedbackStatus" class="feedback-status"></span>
+                <span id="feedbackPoints" class="feedback-points"></span>
+              </div>
+              <p id="feedbackDistance" class="feedback-distance"></p>
+              <p id="feedbackHint" class="feedback-hint"></p>
+            </div>
+
+            <div class="test-actions">
+              <button id="btnSubmitGuess" class="btn btn-primary btn-block" disabled data-i18n="checkAnswer">
+                Sprawdź odpowiedź
+              </button>
+              <button id="btnNextQuestion" class="btn btn-primary btn-block hidden" data-i18n="nextQuestion">
+                Następne pytanie →
+              </button>
+              <button id="btnQuitTest" class="btn btn-ghost btn-block" data-i18n="quitTest">
+                Zakończ test
+              </button>
+            </div>
+          </div>
+
+          <!-- Summary Screen -->
+          <div id="testSummary" class="test-summary hidden">
+            <h2 class="section-title" data-i18n="summaryTitle">Podsumowanie testu</h2>
+            <div class="summary-stats">
+              <div class="stat-card">
+                <span class="stat-value" id="sumScore">0</span>
+                <span class="stat-label" data-i18n="totalPoints">Punkty</span>
+              </div>
+              <div class="stat-card">
+                <span class="stat-value" id="sumAccuracy">0%</span>
+                <span class="stat-label" data-i18n="accuracy">Trafność</span>
+              </div>
+              <div class="stat-card">
+                <span class="stat-value" id="sumAvgDist">0 km</span>
+                <span class="stat-label" data-i18n="avgDistance">Śr. błąd</span>
+              </div>
+            </div>
+
+            <div class="summary-actions">
+              <button id="btnRetryMissed" class="btn btn-secondary btn-block hidden" data-i18n="retryMissed">
+                Powtórz błędne
+              </button>
+              <button id="btnNewTest" class="btn btn-primary btn-block" data-i18n="newTest">
+                Nowy test
+              </button>
+            </div>
+
+            <h3 class="review-heading" data-i18n="reviewAnswers">Przegląd odpowiedzi</h3>
+            <div id="summaryList" class="summary-list"></div>
+          </div>
+        </section>
+      </aside>
+
+      <!-- Map Container -->
+      <div class="map-wrapper">
+        <div id="map"></div>
+        <div id="mapBanner" class="map-banner hidden"></div>
+      </div>
+    </main>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
