@@ -19,13 +19,16 @@
   padding: 0;
 }
 
+html,
 body {
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
   background: var(--bg);
   color: var(--text);
-  height: 100vh;
-  height: 100dvh;
+  height: 100%;
+  width: 100%;
   overflow: hidden;
+  position: fixed;
+  inset: 0;
 }
 
 .sr-only {
@@ -43,8 +46,8 @@ body {
 .app-shell {
   display: flex;
   flex-direction: column;
-  height: 100vh;
-  height: 100dvh;
+  height: 100%;
+  width: 100%;
 }
 
 /* Topbar */
@@ -54,10 +57,13 @@ body {
   justify-content: space-between;
   gap: 16px;
   padding: 10px 18px;
+  padding-top: max(10px, env(safe-area-inset-top));
   background: var(--surface);
   border-bottom: 1px solid var(--border);
   flex-shrink: 0;
   flex-wrap: wrap;
+  position: relative;
+  z-index: 1200;
 }
 
 .brand {
